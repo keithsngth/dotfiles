@@ -70,7 +70,16 @@ install_herdr() {
 install_herdr_app() {
     info "Installing herdr app configuration..."
 
-    link "$DOTFILES_DIR/herdr-app" "$HOME/.config/herdr-app"
+    local app_dir="$HOME/.config/herdr-app"
+
+    # Carry the app's own state (mods, layouts, data) into the linked folder so
+    # it survives the switch; the repo's tracked config files win.
+    if [[ -d "$app_dir" && ! -L "$app_dir" ]]; then
+        rsync -a --ignore-existing --exclude='*.sock' "$app_dir/" "$DOTFILES_DIR/herdr-app/"
+        success "Carried existing herdr app state into $DOTFILES_DIR/herdr-app"
+    fi
+
+    link "$DOTFILES_DIR/herdr-app" "$app_dir"
 
     success "herdr app config installed. Restart the Herdr app to read it."
 }
