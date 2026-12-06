@@ -7,3 +7,6 @@ herdr/*.sock
 herdr/session.json
 herdr/session-history.json
 herdr/release-notes.json
+
+# pi agent state is machine-local (~/.pi/agent links here); never track it
+pi/
