@@ -25,6 +25,7 @@ herdr app specifics:
 - If an edit is invalid, the app keeps the last good version and writes `<name>.error` (e.g. `keys.error`, `layout.error`). Check for these after editing.
 - `herdr-app/.gitignore` is an allowlist (`*` then `!file`). The app writes its runtime state into this same folder because the whole folder is linked. To track a new theme, layout, or mod, add a `!` line for it, or it silently stays untracked.
 - Don't edit shipped layouts in place. Clone them (see `layouts/glass.json`'s `cloned_from`).
+- The shown layout is stored in the app's untracked `shared.json`, not `settings.json`, so tracking a layout file doesn't make other machines use it. `install_herdr_app` sets it to `glass`; change that line if the default layout changes.
 
 ## WezTerm ↔ herdr keys
 

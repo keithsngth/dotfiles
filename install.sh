@@ -52,6 +52,20 @@ link() {
     success "Linked $dst -> $src"
 }
 
+# JetBrainsMono Nerd Font is named by herdr-app/settings.json and wezterm.lua;
+# without it both silently fall back to a system font.
+install_font() {
+    if brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1; then
+        return
+    fi
+    if command -v brew >/dev/null 2>&1; then
+        info "JetBrainsMono Nerd Font not found, installing..."
+        brew install --cask font-jetbrains-mono-nerd-font
+    else
+        warn "Homebrew not found. Install JetBrainsMono Nerd Font manually."
+    fi
+}
+
 # Install herdr configuration
 install_herdr() {
     info "Installing herdr configuration..."
@@ -87,6 +101,18 @@ install_herdr_app() {
 
     link "$DOTFILES_DIR/herdr-app" "$app_dir"
 
+    install_font
+
+    # The shown layout lives in the app's untracked shared.json, not in
+    # settings.json, so a fresh machine would start on the shipped "main".
+    local shared="$DOTFILES_DIR/herdr-app/shared.json"
+    if [[ -f "$shared" ]]; then
+        plutil -replace layout -string glass "$shared"
+    else
+        echo '{"layout":"glass"}' > "$shared"
+    fi
+    success "Set herdr app layout to glass"
+
     success "herdr app config installed. Restart the Herdr app to read it."
 }
 
@@ -106,6 +132,8 @@ install_wezterm() {
     # Catppuccin ships inside WezTerm, so the theme needs no plugin install;
     # the whole folder is linked so wezterm.lua can require its sibling modules.
     link "$DOTFILES_DIR/wezterm" "$WEZTERM_CONFIG_DIR"
+
+    install_font
 
     success "WezTerm config installed. A running WezTerm reloads it on save."
 }
@@ -197,6 +225,7 @@ install_shell() {
 deps() {
     info "Checking dependencies..."
     command -v herdr >/dev/null 2>&1 && success "herdr found" || warn "herdr not found (run: ./install.sh herdr)"
+    brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1 && success "JetBrainsMono Nerd Font found" || warn "JetBrainsMono Nerd Font not found (run: ./install.sh herdr-app)"
     command -v zoxide >/dev/null 2>&1 && success "zoxide found" || warn "zoxide not found (run: ./install.sh shell)"
     brew list zsh-autosuggestions >/dev/null 2>&1 && success "zsh-autosuggestions found" || warn "zsh-autosuggestions not found (run: ./install.sh shell)"
     brew list zsh-syntax-highlighting >/dev/null 2>&1 && success "zsh-syntax-highlighting found" || warn "zsh-syntax-highlighting not found (run: ./install.sh shell)"
