@@ -2,7 +2,7 @@
 # Dotfiles Makefile
 # ============================================
 
-.PHONY: all install herdr herdr-app wezterm shell deps uninstall help
+.PHONY: all install herdr herdr-app wezterm shell macparakeet macparakeet-export deps uninstall help
 
 all: install
 
@@ -20,6 +20,12 @@ wezterm: ## Install only WezTerm configuration
 
 shell: ## Install zoxide, zsh-autosuggestions, and zsh-syntax-highlighting
 	@./install.sh shell
+
+macparakeet: ## Install MacParakeet and apply its tracked settings
+	@./install.sh macparakeet
+
+macparakeet-export: ## Save this Mac's MacParakeet settings into the repo
+	@./install.sh macparakeet-export
 
 deps: ## Check which tool CLIs are installed
 	@./install.sh deps

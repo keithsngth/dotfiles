@@ -8,6 +8,12 @@ set -e
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 WEZTERM_CONFIG_DIR="$HOME/.config/wezterm"
+MACPARAKEET_DOMAIN="com.macparakeet.MacParakeet"
+MACPARAKEET_SETTINGS="$DOTFILES_DIR/macparakeet/settings.plist"
+# Machine-local MacParakeet keys never synced: window frames, updater state,
+# security-scoped folder bookmarks (only valid on the Mac that made them),
+# onboarding and one-off migration flags, the last-viewed settings tab.
+MACPARAKEET_LOCAL_KEYS='^(NSWindow Frame |SU|onboarding\.|did|has|settings\.)|Bookmark$|migrated'
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -104,6 +110,73 @@ install_wezterm() {
     success "WezTerm config installed. A running WezTerm reloads it on save."
 }
 
+# MacParakeet keeps its settings in macOS preferences (cfprefsd), not a file,
+# so they can't be linked. macparakeet-export snapshots the portable keys into
+# the repo; install_macparakeet merges that snapshot over this Mac's settings.
+# Both use python3's plistlib because some values are binary data blobs.
+export_macparakeet() {
+    info "Exporting MacParakeet settings..."
+    mkdir -p "$(dirname "$MACPARAKEET_SETTINGS")"
+    defaults export "$MACPARAKEET_DOMAIN" - | python3 -c '
+import plistlib, re, sys
+local, out = re.compile(sys.argv[1]), sys.argv[2]
+prefs = plistlib.loads(sys.stdin.buffer.read())
+with open(out, "wb") as f:
+    plistlib.dump({k: v for k, v in prefs.items() if not local.search(k)}, f, sort_keys=True)
+' "$MACPARAKEET_LOCAL_KEYS" "$MACPARAKEET_SETTINGS"
+    success "Wrote $MACPARAKEET_SETTINGS. Review and commit it."
+}
+
+install_macparakeet() {
+    info "Installing MacParakeet settings..."
+
+    if [[ ! -d "/Applications/MacParakeet.app" ]]; then
+        if command -v brew >/dev/null 2>&1; then
+            info "MacParakeet not found, installing..."
+            brew install --cask macparakeet
+        else
+            warn "MacParakeet not found. Install it from https://macparakeet.com"
+        fi
+    fi
+
+    if [[ ! -f "$MACPARAKEET_SETTINGS" ]]; then
+        warn "No $MACPARAKEET_SETTINGS yet. Run './install.sh macparakeet-export' on a configured Mac."
+        return
+    fi
+
+    # The running app caches settings and would write its old values back.
+    local was_running=false
+    if pgrep -x MacParakeet >/dev/null; then
+        was_running=true
+        info "Quitting MacParakeet to apply settings..."
+        osascript -e 'quit app "MacParakeet"'
+        while pgrep -x MacParakeet >/dev/null; do sleep 0.5; done
+    fi
+
+    local current
+    current="$(mktemp)"
+    # A fresh Mac has no settings yet: start from an empty file.
+    defaults export "$MACPARAKEET_DOMAIN" "$current" 2>/dev/null || : > "$current"
+    if [[ -s "$current" ]]; then
+        mkdir -p "$BACKUP_DIR"
+        cp "$current" "$BACKUP_DIR/macparakeet.plist"
+        warn "Backed up current MacParakeet settings to $BACKUP_DIR/macparakeet.plist"
+    fi
+
+    # Merge rather than replace the domain, so this Mac's local keys survive.
+    python3 -c '
+import os, plistlib, sys
+current, repo = sys.argv[1], sys.argv[2]
+prefs = plistlib.load(open(current, "rb")) if os.path.getsize(current) else {}
+prefs.update(plistlib.load(open(repo, "rb")))
+plistlib.dump(prefs, sys.stdout.buffer)
+' "$current" "$MACPARAKEET_SETTINGS" | defaults import "$MACPARAKEET_DOMAIN" -
+    rm -f "$current"
+
+    [[ "$was_running" == true ]] && open -a MacParakeet
+    success "MacParakeet settings installed. Pick the auto-save folders again in Settings if you use them."
+}
+
 # Install shell enhancements (zoxide, zsh-autosuggestions, zsh-syntax-highlighting)
 install_shell() {
     info "Installing shell enhancements..."
@@ -128,6 +201,7 @@ deps() {
     brew list zsh-autosuggestions >/dev/null 2>&1 && success "zsh-autosuggestions found" || warn "zsh-autosuggestions not found (run: ./install.sh shell)"
     brew list zsh-syntax-highlighting >/dev/null 2>&1 && success "zsh-syntax-highlighting found" || warn "zsh-syntax-highlighting not found (run: ./install.sh shell)"
     { [[ -d "/Applications/WezTerm.app" ]] || command -v wezterm >/dev/null 2>&1; } && success "wezterm found" || warn "wezterm not found (run: ./install.sh wezterm)"
+    [[ -d "/Applications/MacParakeet.app" ]] && success "MacParakeet found" || warn "MacParakeet not found (run: ./install.sh macparakeet)"
 }
 
 # Remove symlinks
@@ -144,6 +218,8 @@ uninstall() {
         success "Removed $WEZTERM_CONFIG_DIR link"
     fi
 
+    info "MacParakeet settings are imported, not linked, so they stay as they are."
+
     if [[ -d "$HOME/.dotfiles_backup" ]]; then
         info "Backups available at: $HOME/.dotfiles_backup/"
     fi
@@ -159,6 +235,9 @@ Commands:
   herdr-app    Install herdr app config only
   wezterm      Install WezTerm config only
   shell        Install zoxide, zsh-autosuggestions, and zsh-syntax-highlighting
+  macparakeet  Install MacParakeet and apply macparakeet/settings.plist
+  macparakeet-export
+               Save this Mac's MacParakeet settings to macparakeet/settings.plist
   deps         Check which tool CLIs are installed
   uninstall    Remove symlinks
   help         Show this help
@@ -173,11 +252,13 @@ EOF
 main() {
     local cmd="${1:-install}"
     case "$cmd" in
-        install) install_herdr; install_herdr_app; install_wezterm; install_shell ;;
+        install) install_herdr; install_herdr_app; install_wezterm; install_shell; install_macparakeet ;;
         herdr) install_herdr ;;
         herdr-app) install_herdr_app ;;
         wezterm) install_wezterm ;;
         shell) install_shell ;;
+        macparakeet) install_macparakeet ;;
+        macparakeet-export) export_macparakeet ;;
         deps) deps ;;
         uninstall) uninstall ;;
         help|-h|--help) show_help ;;
