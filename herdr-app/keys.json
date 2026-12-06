@@ -80,6 +80,10 @@
     "alt-backspace": "send:\u0017",
     "cmd-left": "send:\u0001",
     "cmd-right": "send:\u0005",
-    "cmd-backspace": "send:\u0015"
+    "cmd-backspace": "send:\u0015",
+    "cmd-shift-up": {"command": "terminal.send_key", "args": {"keys": "pageup"}},
+    "cmd-shift-down": {"command": "terminal.send_key", "args": {"keys": "pagedown"}},
+    "cmd-shift-k": "send:\u001b[<64;1;1M",
+    "cmd-shift-j": "send:\u001b[<65;1;1M"
   }
 }
