@@ -2,7 +2,7 @@
 # Dotfiles Makefile
 # ============================================
 
-.PHONY: all install herdr herdr-app wezterm shell macparakeet macparakeet-export deps uninstall help
+.PHONY: all install herdr herdr-app wezterm nvim shell macparakeet macparakeet-export deps uninstall help
 
 all: install
 
@@ -17,6 +17,9 @@ herdr-app: ## Install only herdr app configuration
 
 wezterm: ## Install only WezTerm configuration
 	@./install.sh wezterm
+
+nvim: ## Install Neovim config and the CLIs it uses
+	@./install.sh nvim
 
 shell: ## Install zoxide, zsh-autosuggestions, and zsh-syntax-highlighting
 	@./install.sh shell

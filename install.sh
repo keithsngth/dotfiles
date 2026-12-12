@@ -8,6 +8,7 @@ set -e
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d_%H%M%S)"
 WEZTERM_CONFIG_DIR="$HOME/.config/wezterm"
+NVIM_CONFIG_DIR="$HOME/.config/nvim"
 MACPARAKEET_DOMAIN="com.macparakeet.MacParakeet"
 MACPARAKEET_SETTINGS="$DOTFILES_DIR/macparakeet/settings.plist"
 # Machine-local MacParakeet keys never synced: window frames, updater state,
@@ -138,6 +139,48 @@ install_wezterm() {
     success "WezTerm config installed. A running WezTerm reloads it on save."
 }
 
+# Install Neovim configuration. The whole folder is linked so lazy.nvim can
+# write lazy-lock.json back into the repo; plugins and language servers install
+# into ~/.local/share/nvim, outside Git.
+install_nvim() {
+    info "Installing Neovim configuration..."
+
+    if command -v brew >/dev/null 2>&1; then
+        # neovim, plus the CLIs the config calls: ripgrep/fd (search),
+        # lazygit (git UI), tree-sitter (builds syntax parsers), uv (Python
+        # runs, REPL and the tools below), duckdb (SQL runs and REPL)
+        local formula bin
+        for formula in neovim:nvim ripgrep:rg fd:fd lazygit:lazygit tree-sitter-cli:tree-sitter uv:uv duckdb:duckdb; do
+            bin="${formula#*:}"
+            command -v "$bin" >/dev/null 2>&1 || brew install "${formula%%:*}"
+        done
+    else
+        warn "Homebrew not found. Install neovim, ripgrep, fd, lazygit, tree-sitter-cli, uv and duckdb manually."
+    fi
+
+    # Python language server. Mason can't install it with macOS's python3 3.9.
+    if ! command -v basedpyright-langserver >/dev/null 2>&1; then
+        if command -v uv >/dev/null 2>&1; then
+            uv tool install basedpyright
+        else
+            warn "uv not found. Install basedpyright for Python completion: uv tool install basedpyright"
+        fi
+    fi
+
+    # SQL linter (nvim-lint). Each project's .sqlfluff or pyproject.toml sets the rules.
+    if ! command -v sqlfluff >/dev/null 2>&1; then
+        if command -v uv >/dev/null 2>&1; then
+            uv tool install sqlfluff
+        else
+            warn "uv not found. Install sqlfluff for SQL linting: uv tool install sqlfluff"
+        fi
+    fi
+
+    link "$DOTFILES_DIR/nvim" "$NVIM_CONFIG_DIR"
+
+    success "Neovim config installed. Plugins install on first launch of 'nvim'."
+}
+
 # MacParakeet keeps its settings in macOS preferences (cfprefsd), not a file,
 # so they can't be linked. macparakeet-export snapshots the portable keys into
 # the repo; install_macparakeet merges that snapshot over this Mac's settings.
@@ -225,6 +268,8 @@ install_shell() {
 deps() {
     info "Checking dependencies..."
     command -v herdr >/dev/null 2>&1 && success "herdr found" || warn "herdr not found (run: ./install.sh herdr)"
+    command -v nvim >/dev/null 2>&1 && success "nvim found" || warn "nvim not found (run: ./install.sh nvim)"
+    command -v lazygit >/dev/null 2>&1 && success "lazygit found" || warn "lazygit not found (run: ./install.sh nvim)"
     brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1 && success "JetBrainsMono Nerd Font found" || warn "JetBrainsMono Nerd Font not found (run: ./install.sh herdr-app)"
     command -v zoxide >/dev/null 2>&1 && success "zoxide found" || warn "zoxide not found (run: ./install.sh shell)"
     brew list zsh-autosuggestions >/dev/null 2>&1 && success "zsh-autosuggestions found" || warn "zsh-autosuggestions not found (run: ./install.sh shell)"
@@ -247,6 +292,11 @@ uninstall() {
         success "Removed $WEZTERM_CONFIG_DIR link"
     fi
 
+    if [[ -L "$NVIM_CONFIG_DIR" && "$(readlink "$NVIM_CONFIG_DIR")" == "$DOTFILES_DIR/nvim" ]]; then
+        rm "$NVIM_CONFIG_DIR"
+        success "Removed $NVIM_CONFIG_DIR link"
+    fi
+
     info "MacParakeet settings are imported, not linked, so they stay as they are."
 
     if [[ -d "$HOME/.dotfiles_backup" ]]; then
@@ -263,6 +313,7 @@ Commands:
   herdr        Install herdr config only
   herdr-app    Install herdr app config only
   wezterm      Install WezTerm config only
+  nvim         Install Neovim config and the CLIs it uses
   shell        Install zoxide, zsh-autosuggestions, and zsh-syntax-highlighting
   macparakeet  Install MacParakeet and apply macparakeet/settings.plist
   macparakeet-export
@@ -281,10 +332,11 @@ EOF
 main() {
     local cmd="${1:-install}"
     case "$cmd" in
-        install) install_herdr; install_herdr_app; install_wezterm; install_shell; install_macparakeet ;;
+        install) install_herdr; install_herdr_app; install_wezterm; install_nvim; install_shell; install_macparakeet ;;
         herdr) install_herdr ;;
         herdr-app) install_herdr_app ;;
         wezterm) install_wezterm ;;
+        nvim) install_nvim ;;
         shell) install_shell ;;
         macparakeet) install_macparakeet ;;
         macparakeet-export) export_macparakeet ;;

@@ -10,3 +10,8 @@ herdr/release-notes.json
 
 # pi agent state is machine-local (~/.pi/agent links here); never track it
 pi/
+
+# the nvim course and cheat sheet are personal learning material, not config
+nvim/course/
+nvim/NVIM.md
+nvim/lua/config/course.lua

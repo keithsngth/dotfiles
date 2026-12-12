@@ -43,6 +43,7 @@ The herdr TUI runs inside WezTerm, so any herdr key that WezTerm binds must be r
 
 - Secrets (`**/auth.json`) and runtime state (logs, sockets, sessions).
 - `pi/`: machine-local and intentionally untracked, even though `~/.pi/agent` links into it.
+- The nvim course and cheat sheet (`nvim/course/`, `nvim/NVIM.md`, `nvim/lua/config/course.lua`): personal learning material, gitignored. Tracked config must keep working without them.
 
 ## Docs
 
