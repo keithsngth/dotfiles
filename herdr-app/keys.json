@@ -40,6 +40,7 @@
     "cmd-shift-r": "space.rename",
     "cmd-/": "app.help",
     "cmd-shift-/": "app.help",
+    "cmd-alt-/": {"command": "terminal.open", "args": {"place": "right", "argv":["nvim", "-R", "+edit ~/.config/nvim/NVIM.md"]}},
     "cmd-b": "layout.toggle:sidebar",
     "cmd-=": "app.zoom_in",
     "cmd-+": "app.zoom_in",
