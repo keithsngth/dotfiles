@@ -22,10 +22,22 @@ return {
         { "<leader>g", group = "git" },
         { "<leader>l", group = "lsp" },
         { "<leader>r", group = "run / repl" },
+        { "<leader>u", group = "ui toggles" },
       },
     },
   },
 
+  -- Markdown drawn in place: headings, tables, checkboxes, code blocks.
+  -- The line under the cursor shows the raw text so you can edit it.
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    ft = "markdown",
+    dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
+    opts = {},
+    keys = {
+      { "<leader>um", "<cmd>RenderMarkdown toggle<cr>", ft = "markdown", desc = "Toggle markdown rendering" },
+    },
+  },
   {
     "nvim-lualine/lualine.nvim",
     event = "VeryLazy",

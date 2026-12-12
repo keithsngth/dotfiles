@@ -17,7 +17,7 @@ cd ~/Documents/GitHub/dotfiles
 ./install.sh herdr      # install herdr config only
 ./install.sh herdr-app  # install herdr app config only
 ./install.sh wezterm    # install WezTerm config only
-./install.sh nvim       # install Neovim config, plus ripgrep, fd, lazygit, tree-sitter, uv, duckdb, basedpyright and sqlfluff
+./install.sh nvim       # install Neovim config, plus ripgrep, fd, lazygit, tree-sitter, uv, duckdb, basedpyright, sqlfluff and jupytext
 ./install.sh shell      # install zoxide, zsh-autosuggestions, and zsh-syntax-highlighting
 ./install.sh macparakeet         # install MacParakeet and apply macparakeet/settings.plist
 ./install.sh macparakeet-export  # save this Mac's MacParakeet settings into the repo

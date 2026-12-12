@@ -54,4 +54,15 @@ return {
       vim.g.db_ui_save_location = vim.fn.stdpath("data") .. "/db_ui"
     end,
   },
+
+  -- Open .ipynb notebooks as plain Python with "# %%" cells (the cells the REPL
+  -- keys above send), and write them back to the notebook on save. Needs the
+  -- jupytext CLI (./install.sh nvim). Saving keeps the notebook's existing
+  -- outputs but adds none (REPL results stay in the REPL). Notebooks without
+  -- a kernelspec in their metadata fail to open.
+  {
+    "GCBallesteros/jupytext.nvim",
+    lazy = false, -- must hook .ipynb reads before the first one opens
+    opts = { style = "percent", output_extension = "auto", force_ft = nil },
+  },
 }

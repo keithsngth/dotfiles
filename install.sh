@@ -176,6 +176,15 @@ install_nvim() {
         fi
     fi
 
+    # Notebook converter (jupytext.nvim opens .ipynb as # %% Python).
+    if ! command -v jupytext >/dev/null 2>&1; then
+        if command -v uv >/dev/null 2>&1; then
+            uv tool install jupytext
+        else
+            warn "uv not found. Install jupytext to open notebooks: uv tool install jupytext"
+        fi
+    fi
+
     link "$DOTFILES_DIR/nvim" "$NVIM_CONFIG_DIR"
 
     success "Neovim config installed. Plugins install on first launch of 'nvim'."
